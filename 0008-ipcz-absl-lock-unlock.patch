@@ -1,0 +1,56 @@
+--- a/third_party/ipcz/src/ipcz/router_link_test.cc
++++ b/third_party/ipcz/src/ipcz/router_link_test.cc
+@@ -199,7 +199,7 @@
+   EXPECT_FALSE(a_link().CanNodeRequestBypass(kTestPeer1Name));
+   EXPECT_EQ(RouterLinkState::kStable | RouterLinkState::kLockedBySideA,
+             link_status());
+-  a_link().Unlock();
++  a_link().unlock();
+   EXPECT_EQ(RouterLinkState::kStable, link_status());
+ 
+   EXPECT_TRUE(b_link().TryLockForBypass(kTestPeer2Name));
+@@ -209,21 +209,21 @@
+   EXPECT_TRUE(a_link().CanNodeRequestBypass(kTestPeer2Name));
+   EXPECT_EQ(RouterLinkState::kStable | RouterLinkState::kLockedBySideB,
+             link_status());
+-  b_link().Unlock();
++  b_link().unlock();
+   EXPECT_EQ(RouterLinkState::kStable, link_status());
+ 
+   EXPECT_TRUE(a_link().TryLockForClosure());
+   EXPECT_FALSE(b_link().TryLockForClosure());
+   EXPECT_EQ(RouterLinkState::kStable | RouterLinkState::kLockedBySideA,
+             link_status());
+-  a_link().Unlock();
++  a_link().unlock();
+   EXPECT_EQ(RouterLinkState::kStable, link_status());
+ 
+   EXPECT_TRUE(b_link().TryLockForClosure());
+   EXPECT_FALSE(a_link().TryLockForClosure());
+   EXPECT_EQ(RouterLinkState::kStable | RouterLinkState::kLockedBySideB,
+             link_status());
+-  b_link().Unlock();
++  b_link().unlock();
+   EXPECT_EQ(RouterLinkState::kStable, link_status());
+ }
+ 
+--- a/third_party/ipcz/src/util/multi_mutex_lock.h
++++ b/third_party/ipcz/src/util/multi_mutex_lock.h
+@@ -39,7 +39,7 @@
+ 
+   ~MultiMutexLock() ABSL_UNLOCK_FUNCTION() {
+     for (absl::Mutex* mutex : mutexes_) {
+-      mutex->Unlock();
++      mutex->unlock();
+     }
+   }
+ 
+@@ -47,7 +47,7 @@
+   void SortAndLock() ABSL_NO_THREAD_SAFETY_ANALYSIS {
+     std::sort(mutexes_.begin(), mutexes_.end());
+     for (absl::Mutex* mutex : mutexes_) {
+-      mutex->Lock();
++      mutex->lock();
+     }
+   }
+ 

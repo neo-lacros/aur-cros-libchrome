@@ -1,0 +1,11 @@
+--- a/base/trace_event/trace_log.cc
++++ b/base/trace_event/trace_log.cc
+@@ -61,7 +61,7 @@ namespace base::trace_event {
+ 
+ namespace {
+ 
+-TraceLog* g_trace_log_for_testing = nullptr;
++[[maybe_unused]] TraceLog* g_trace_log_for_testing = nullptr;
+ 
+ ThreadTicks ThreadNow() {
+   return ThreadTicks::IsSupported()

@@ -1,0 +1,18 @@
+--- a/mojo/public/tools/bindings/generators/cpp_templates/interface_definition.tmpl
++++ b/mojo/public/tools/bindings/generators/cpp_templates/interface_definition.tmpl
+@@ -495,6 +495,15 @@
+ {%- endfor %}
+ 
+ {#--- StubDispatch definition #}
++struct {{class_name}}StubDispatch {
++  static bool Accept(
++      {{interface.name}}* impl,
++      mojo::Message* message);
++  static bool AcceptWithResponder(
++      {{interface.name}}* impl,
++      mojo::Message* message,
++      std::unique_ptr<mojo::internal::ResponderThunk> responder);
++};
+ 
+ // static
+ bool {{class_name}}StubDispatch::Accept(

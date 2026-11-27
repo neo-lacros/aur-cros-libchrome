@@ -1,0 +1,19 @@
+--- a/crypto/secure_hash.cc
++++ b/crypto/secure_hash.cc
+@@ -22,6 +22,8 @@ namespace crypto {
+ 
+ namespace {
+ 
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+ class SecureHashSHA256 : public SecureHash {
+  public:
+   SecureHashSHA256() {
+@@ -54,6 +56,7 @@ class SecureHashSHA256 : public SecureHash {
+  private:
+   SHA256_CTX ctx_;
+ };
++#pragma clang diagnostic pop
+ 
+ }  // namespace
+ 

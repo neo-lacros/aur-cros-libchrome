@@ -1,0 +1,18 @@
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -1233,12 +1233,13 @@
+       ":all_buildflags",
+       ":base-core",
+       ":base-crypto",
+-      ":mojom_bindings_gen",
+-      ":mojom_bindings_gen",
+ 
+       # ":mojom_bindings_native_gen",
+       # ":mojom_type_mappings",
+     ]
++    public_deps = [
++      ":mojom_bindings_gen",
++    ]
+     libs = [ "pthread" ]
+ 
+     # TODO(hidehiko): Consolidate with build_config.h.

@@ -1,0 +1,8 @@
+--- a/mojo/public/tools/bindings/generators/cpp_templates/interface_stub_declaration.tmpl
++++ b/mojo/public/tools/bindings/generators/cpp_templates/interface_stub_declaration.tmpl
+@@ -1,4 +1,4 @@
+-class {{export_attribute}} {{interface.name}}StubDispatch {
++struct {{export_attribute}} {{interface.name}}StubDispatch {
+  public:
+   static bool Accept({{interface.name}}* impl, mojo::Message* message);
+   static bool AcceptWithResponder(
