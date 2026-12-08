@@ -1,0 +1,63 @@
+--- a/base/power_monitor/power_monitor.h
++++ b/base/power_monitor/power_monitor.h
+@@ -144,8 +144,6 @@
+   mutable Lock battery_power_status_lock_;
+ 
+   bool emit_global_event_ = false;
+-  const perfetto::StateTrack suspend_track_;
+-  const perfetto::StateTrack battery_power_track_;
+   PowerThermalObserver::DeviceThermalState power_thermal_state_
+       GUARDED_BY(power_thermal_state_lock_) =
+           PowerThermalObserver::DeviceThermalState::kUnknown;
+--- a/base/power_monitor/power_monitor.cc
++++ b/base/power_monitor/power_monitor.cc
+@@ -188,8 +188,6 @@
+                      : "Off")
+              << " battery";
+     if (emit_global_event_) {
+-      TRACE_STATE("base.power", BatteryStatusToString(battery_power_status),
+-                  battery_power_track_);
+     }
+   }
+ 
+@@ -212,7 +210,6 @@
+   AutoLock auto_lock(is_system_suspended_lock_);
+   if (!is_system_suspended_) {
+     if (emit_global_event_) {
+-      TRACE_STATE("base.power", "PowerMonitor::Suspended", suspend_track_);
+     }
+     is_system_suspended_ = true;
+     last_system_resume_time_ = TimeTicks::Max();
+@@ -233,7 +230,6 @@
+   AutoLock auto_lock(is_system_suspended_lock_);
+   if (is_system_suspended_) {
+     if (emit_global_event_) {
+-      TRACE_STATE("base.power", nullptr, suspend_track_);
+     }
+     is_system_suspended_ = false;
+     last_system_resume_time_ = resume_time;
+@@ -286,9 +282,7 @@
+ }
+ 
+ PowerMonitor::PowerMonitor()
+-    : suspend_track_("SuspendStatus", 0, perfetto::Track()),
+-      battery_power_track_("BatteryPowerStatus", 0, perfetto::Track()),
+-      power_state_observers_(
++    : power_state_observers_(
+           base::MakeRefCounted<ObserverListThreadSafe<PowerStateObserver>>()),
+       power_suspend_observers_(
+           base::MakeRefCounted<ObserverListThreadSafe<PowerSuspendObserver>>()),
+@@ -305,13 +299,10 @@
+   {
+     AutoLock auto_lock(is_system_suspended_lock_);
+     if (is_system_suspended_) {
+-      TRACE_STATE("base.power", "PowerMonitor::Suspended", suspend_track_);
+     }
+   }
+   {
+     AutoLock auto_lock(battery_power_status_lock_);
+-    TRACE_STATE("base.power", BatteryStatusToString(battery_power_status_),
+-                battery_power_track_);
+   }
+ }
+ 

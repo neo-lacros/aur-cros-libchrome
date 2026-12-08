@@ -7,15 +7,17 @@
 
 pkgname=cros-libchrome
 pkgver=1746509
-pkgrel=1
+pkgrel=3
 pkgdesc='Chrome base/ and dbus/ libraries extracted for use on Chrome OS'
 arch=('x86_64')
 url='https://chromium.googlesource.com/chromiumos/platform/libchrome'
 license=('BSD-3-Clause')
-depends=('abseil-cpp' 'glib2' 'grpc' 'libevent' 'openssl' 'protobuf' 're2' 'double-conversion')
-makedepends=('cros-common-mk' 'cros-modp_b64' 'cros-perfetto' 'gn' 'ninja' 'clang' 'lld' 'gtest' 'python')
+depends=('abseil-cpp' 'glib2' 'grpc' 'libevent' 'openssl' 'protobuf' 're2' 'double-conversion'
+         'cros-perfetto' 'cros-perfetto-sdk')
+install=cros-libchrome.install
+makedepends=('cros-common-mk' 'cros-modp_b64' 'cros-perfetto' 'cros-perfetto-sdk' 'gn' 'ninja' 'clang' 'lld' 'gtest' 'python')
 source=(
-    'libchrome::git+https://chromium.googlesource.com/chromiumos/platform/libchrome#branch=main'
+    'libchrome::git+https://chromium.googlesource.com/chromiumos/platform/libchrome#commit=2979858a896615f73fd37795b9fd5041db31da20'
 )
 sha256sums=('SKIP')
 
@@ -45,6 +47,9 @@ _patch_sources=(
     '0007-ipcz-absl-mutexlock-ref.patch'
     '0008-ipcz-absl-lock-unlock.patch'
     '0009-mojom-interface-stub-struct-dispatch.patch'
+    '0010-file-tracing-const-this.patch'
+    '0011-drop-perfetto-state-tracks.patch'
+    '0012-drop-flow-named-scope.patch'
 )
 _patch_sha256sums=(
     'f4bb498602cacc5f68fd5b1767824d0bbb0ea228f85985c3dd6b5902566ecce7'
@@ -56,9 +61,12 @@ _patch_sha256sums=(
     '66b12d906d1114bb9bd9e0befc00f1d4f2168c2a15f4e3d8f65774c4dac3fd80'
     'c5eca67b480d9f6fef4ce81c00f1cb0d0220850bc2dc85128a9cbcc2b933e2dc'
     '54df6a723deec8a35da7266ca27d5c70f0dfb924235871d8ed4341a0abafdf17'
+    'b79f393dd5757c04b76d894c82c9998e44de343bbdb033a08d1074c2f4f08d49'
+    'b246de745bd9db5724589fe3ef0088718267454900d7c97d0656ac9379d7c4c4'
+    'f6c21f1ddda91e9e6aa61862ca2626ec04ef03a95fb4a44d311c3040118d19c8'
 )
 source=(
-    'libchrome::git+https://chromium.googlesource.com/chromiumos/platform/libchrome#branch=main'
+    'libchrome::git+https://chromium.googlesource.com/chromiumos/platform/libchrome#commit=2979858a896615f73fd37795b9fd5041db31da20'
     "${_patch_sources[@]}"
 )
 sha256sums=(
@@ -95,14 +103,39 @@ prepare() {
     patch -p1 -l < "${srcdir}/0003-drop-xclang-only-flag.patch"
     patch -p1 -l < "${srcdir}/0004-trace-log-unused-testing-var.patch"
     patch -p1 -l < "${srcdir}/0005-crypto-secure-hash-openssl3-deprecated.patch"
-    patch -p1 -l < "${srcdir}/0006-mojom-stubdispatch-declaration.patch"
+    # The generated header defines <Interface>StubDispatch; only add the
+    # definition to the .cc when the header template does not.
+    if ! grep -q "StubDispatch {" mojo/public/tools/bindings/generators/cpp_templates/interface_stub_declaration.tmpl 2>/dev/null; then
+        patch -p1 -l < "${srcdir}/0006-mojom-stubdispatch-declaration.patch"
+    fi
     patch -p1 -l < "${srcdir}/0007-ipcz-absl-mutexlock-ref.patch"
     patch -p1 -l < "${srcdir}/0008-ipcz-absl-lock-unlock.patch"
-    patch -p1 -l < "${srcdir}/0009-mojom-interface-stub-struct-dispatch.patch"
+    if grep -q "^class {{export_attribute}} {{interface.name}}StubDispatch" mojo/public/tools/bindings/generators/cpp_templates/interface_stub_declaration.tmpl 2>/dev/null; then
+        patch -p1 -l < "${srcdir}/0009-mojom-interface-stub-struct-dispatch.patch"
+    fi
+    patch -p1 -l < "${srcdir}/0010-file-tracing-const-this.patch"
+    patch -p1 -l < "${srcdir}/0011-drop-perfetto-state-tracks.patch"
+    patch -p1 -l < "${srcdir}/0012-drop-flow-named-scope.patch"
+
+    # The upstream checkout vendors an incomplete perfetto; use the SDK we
+    # build in cros-perfetto-sdk instead.
+    if [[ -z "${_local_src_dir}" && -d "${srcdir}/work/third_party/perfetto/include" ]]; then
+        rm -rf "${srcdir}/work/third_party/perfetto/include"
+        mkdir -p "${srcdir}/work/third_party/perfetto"
+        ln -s /usr/include/perfetto "${srcdir}/work/third_party/perfetto/include"
+        echo "=== vendored perfetto headers -> cros-perfetto-sdk"
+    fi
 }
 
 build() {
+  # Build images can ship protobuf.pc and protobuf-lite.pc with a Conflicts
+  # rule for identical versions; the conflict is spurious for our builds.
+  export PKG_CONFIG_IGNORE_CONFLICTS=1
     cd "${srcdir}/work"
+    # absl deprecates Mutex::Lock/Unlock; third_party code still uses them and
+    # the build turns warnings into errors.
+    export CXXFLAGS="${CXXFLAGS:-} -Wno-error=deprecated-declarations -Wno-deprecated-declarations"
+    export CFLAGS="${CFLAGS:-} -Wno-error=deprecated-declarations -Wno-deprecated-declarations"
     # platform2.py --action=deviterate; products at ${srcdir}/out/Default.
     platform2-arch-build --pkg libchrome --out "${srcdir}" \
         --use-flags "crypto dbus mojo" --jobs "$(nproc)"
@@ -167,4 +200,14 @@ package() {
     # install_basever (libchrome-9999.ebuild:1423-1426): BASE_VER -> /usr/share/libchrome
     install -Dm644 "${srcdir}/work/BASE_VER" "${pkgdir}/usr/share/libchrome/BASE_VER"
     install -Dm644 "${startdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+
+    # The Forgejo Arch repo truncates a package's file list at 64 KiB, which
+    # corrupts the whole index. Ship the two big source/header trees as a
+    # payload that the install hook unpacks.
+    install -dm755 "${pkgdir}/usr/share/cros-libchrome"
+    ( cd "${pkgdir}" && tar --sort=name --owner=0 --group=0 -cf - \
+        usr/include/base-1746509 usr/src/libmojo ) \
+        | zstd -19 -q -o "${pkgdir}/usr/share/cros-libchrome/headers.tar.zst"
+    rm -rf "${pkgdir}/usr/include/base-1746509" "${pkgdir}/usr/include/libchrome" \
+           "${pkgdir}/usr/src/libmojo"
 }

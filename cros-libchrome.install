@@ -1,0 +1,18 @@
+post_install() {
+  post_upgrade
+}
+
+post_upgrade() {
+  local _p=/usr/share/cros-libchrome/headers.tar.zst
+  [ -f "${_p}" ] || return 0
+  tar -xf "${_p}" -C /
+  if [ ! -e /usr/include/libchrome ]; then
+    ln -sfn base-1746509 /usr/include/libchrome
+  fi
+}
+
+post_remove() {
+  rm -rf /usr/include/base-1746509 /usr/src/libmojo
+  [ -L /usr/include/libchrome ] && rm -f /usr/include/libchrome
+  return 0
+}

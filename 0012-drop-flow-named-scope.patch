@@ -1,0 +1,29 @@
+--- a/base/task/sequence_manager/sequence_manager_impl.cc
++++ b/base/task/sequence_manager/sequence_manager_impl.cc
+@@ -162,7 +162,7 @@
+       clock_(settings_.clock) {
+   TRACE_EVENT_INSTANT(TRACE_DISABLED_BY_DEFAULT("sequence_manager"),
+                       "SequenceManager:created",
+-                      perfetto::Flow::FromPointer(this, "SequenceManager"));
++                      perfetto::Flow::FromPointer(this));
+   main_thread_only().selector.SetTaskQueueSelectorObserver(this);
+ 
+   main_thread_only().next_time_to_reclaim_memory =
+@@ -179,7 +179,7 @@
+   DCHECK_CALLED_ON_VALID_THREAD(associated_thread_->thread_checker);
+   TRACE_EVENT_INSTANT(
+       TRACE_DISABLED_BY_DEFAULT("sequence_manager"), "SequenceManager:deleted",
+-      perfetto::TerminatingFlow::FromPointer(this, "SequenceManager"));
++      perfetto::TerminatingFlow::FromPointer(this));
+ 
+   if (settings_.should_block_on_scoped_fences) {
+     ScopedBestEffortExecutionFence::RemoveSequenceManager(this);
+@@ -509,7 +509,7 @@
+         main_thread_only().selector.SelectWorkQueueToService(option);
+     TRACE_EVENT_INSTANT(TRACE_DISABLED_BY_DEFAULT("sequence_manager.debug"),
+                         "SequenceManager:select_task_snapshot",
+-                        perfetto::Flow::FromPointer(this, "SequenceManager"),
++                        perfetto::Flow::FromPointer(this),
+                         "snapshot",
+                         AsValueWithSelectorResultForTracing(
+                             work_queue, /* force_verbose */ false));

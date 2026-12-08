@@ -1,0 +1,14 @@
+SCOPED_FILE_TRACE is used in const member functions, but perfetto's
+Flow::FromPointer wants a non-const pointer. Cast through const void*.
+
+--- a/base/files/file_tracing.h
++++ b/base/files/file_tracing.h
+@@ -17,7 +17,7 @@
+ #define SCOPED_FILE_TRACE_WITH_SIZE(name, size)          \
+   TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("file"),         \
+               FILE_TRACING_PREFIX "::" name,             \
+-              perfetto::Flow::FromPointer(this), "path", \
++              perfetto::Flow::FromPointer(const_cast<void*>(static_cast<const void*>(this))), "path", \
+               this->path_.AsUTF8Unsafe(), "size", size);
+ 
+ #define SCOPED_FILE_TRACE(name) SCOPED_FILE_TRACE_WITH_SIZE(name, 0)
